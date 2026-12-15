@@ -17,6 +17,7 @@ import type { NotificationTime } from '../store/settingsStore';
 import type { MoodValue } from '../types/breathing';
 import { calculateStreaks } from '../utils/streaks';
 import { useTheme } from '../hooks/useTheme';
+import { track } from '../lib/analytics';
 import type { Colors } from '../theme';
 
 const DURATION_OPTIONS = [2, 5, 10, 15, 20, 30];
@@ -57,7 +58,9 @@ export default function MeditateScreen() {
   const setNotificationTime = useSettingsStore((s) => s.setNotificationTime);
 
   useEffect(() => {
-    if (status === 'done') setDialogVisible(true);
+    if (status !== 'done') return;
+    setDialogVisible(true);
+    track('meditation_finished', { minutes: Math.round(totalSeconds / 60) });
   }, [status]);
 
   async function checkAndMaybePrompt(wasFirstSession: boolean) {
@@ -95,12 +98,14 @@ export default function MeditateScreen() {
   async function handleReminderYes() {
     setNotifReminderVisible(false);
     const result = await requestNotificationPermission();
+    track('reminder_answered', { accepted: true, granted: result === 'granted' });
     if (result === 'granted') {
       setNotifTimePickerVisible(true);
     }
   }
 
   function handleReminderNo() {
+    track('reminder_answered', { accepted: false });
     setNotifReminderVisible(false);
   }
 
@@ -236,7 +241,10 @@ export default function MeditateScreen() {
 
         <Pressable
           style={[styles.startButton, { backgroundColor: accent }]}
-          onPress={() => start(selectedMinutes)}
+          onPress={() => {
+            track('meditation_started', { minutes: selectedMinutes });
+            start(selectedMinutes);
+          }}
         >
           <Text style={styles.startButtonText}>Start</Text>
         </Pressable>
