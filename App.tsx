@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import PlaceholderScreen from './src/screens/PlaceholderScreen';
 import { usePushNotifications } from './src/hooks/usePushNotifications';
 import { useTheme, useIsDark } from './src/hooks/useTheme';
+import { trackScreen } from './src/lib/analytics';
 import type { Colors } from './src/theme';
 import type { Exercise } from './src/types/breathing';
 
@@ -27,6 +28,10 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('meditate');
 
   usePushNotifications();
+
+  useEffect(() => {
+    trackScreen(activeTab === 'breathe' && selectedExercise ? `/breathe/${selectedExercise.id}` : `/${activeTab}`);
+  }, [activeTab, selectedExercise]);
 
   const colors = useTheme();
   const isDark = useIsDark();

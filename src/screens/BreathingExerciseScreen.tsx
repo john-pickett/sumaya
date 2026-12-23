@@ -9,6 +9,7 @@ import { useSessionStore } from '../store/sessionStore';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
 import type { Exercise, MoodValue } from '../types/breathing';
 import { useTheme } from '../hooks/useTheme';
+import { track } from '../lib/analytics';
 import type { Colors } from '../theme';
 
 type Props = {
@@ -30,8 +31,13 @@ export default function BreathingExerciseScreen({ exercise, onBack }: Props) {
   const cycleWord = cyclesRemaining === 1 ? 'cycle' : 'cycles';
 
   useEffect(() => {
+    track('breathing_started', { exercise: exercise.id });
+  }, [exercise.id]);
+
+  useEffect(() => {
     if (status === 'done') {
       setDialogVisible(true);
+      track('breathing_finished', { exercise: exercise.id });
     }
   }, [status]);
 
