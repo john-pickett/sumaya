@@ -7,13 +7,9 @@
 // app.json is still the source of truth for version, icons, and everything else.
 // This file only overrides the bits that differ per variant.
 
-const appJson = require('./app.json');
-
 const IS_DEV = process.env.APP_VARIANT === 'development';
 
-module.exports = () => {
-  const base = appJson.expo;
-
+module.exports = ({ config: base }) => {
   const projectId = base.extra?.eas?.projectId;
 
   const config = {

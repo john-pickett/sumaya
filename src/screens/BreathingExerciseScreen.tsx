@@ -159,7 +159,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     marginBottom: 48,
   },
   countdownOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
