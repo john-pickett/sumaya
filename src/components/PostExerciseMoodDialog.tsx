@@ -1,8 +1,6 @@
-import { useMemo } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MoodValue } from '../types/breathing';
-import { useTheme } from '../hooks/useTheme';
-import type { Colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 type MoodOption = {
   value: MoodValue;
@@ -21,14 +19,11 @@ const MOOD_OPTIONS: MoodOption[] = [
 
 type Props = {
   visible: boolean;
-  accentColor: string;
   onSelect: (mood: MoodValue) => void;
   onSkip: () => void;
 };
 
-export default function PostExerciseMoodDialog({ visible, accentColor, onSelect, onSkip }: Props) {
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+export default function PostExerciseMoodDialog({ visible, onSelect, onSkip }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade">
@@ -39,7 +34,7 @@ export default function PostExerciseMoodDialog({ visible, accentColor, onSelect,
             {MOOD_OPTIONS.map((option) => (
               <Pressable
                 key={option.value}
-                style={({ pressed }) => [styles.moodButton, pressed && { backgroundColor: accentColor + '22' }]}
+                style={({ pressed }) => [styles.moodButton, pressed && styles.moodPressed]}
                 onPress={() => onSelect(option.value)}
               >
                 <Text style={styles.moodEmoji}>{option.emoji}</Text>
@@ -56,31 +51,31 @@ export default function PostExerciseMoodDialog({ visible, accentColor, onSelect,
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.modalBackdrop,
+    backgroundColor: colors.backdrop,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: 28,
     paddingVertical: 28,
     paddingHorizontal: 24,
     width: '100%',
     alignItems: 'center',
-    shadowColor: colors.shadow,
+    shadowColor: colors.night,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 8,
   },
   title: {
+    fontFamily: fonts.title,
     fontSize: 20,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 24,
     textAlign: 'center',
   },
@@ -96,21 +91,25 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 8,
-    borderRadius: 14,
-    backgroundColor: colors.background,
+    borderRadius: 20,
+    backgroundColor: colors.lavender,
+  },
+  moodPressed: {
+    backgroundColor: colors.mist,
   },
   moodEmoji: {
+    fontFamily: fonts.body,
     fontSize: 32,
     marginBottom: 4,
   },
   moodLabel: {
+    fontFamily: fonts.body,
     fontSize: 13,
-    fontWeight: '500',
-    color: colors.textDark,
+    color: colors.inkSoft,
   },
   skipText: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.textFaint,
-    fontWeight: '500',
+    color: colors.inkSoft,
   },
 });

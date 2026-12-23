@@ -1,8 +1,6 @@
-import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '../hooks/useTheme';
-import type { Colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 type Props = {
   emoji: string;
@@ -11,8 +9,6 @@ type Props = {
 };
 
 export default function PlaceholderScreen({ emoji, title, description }: Props) {
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -25,10 +21,10 @@ export default function PlaceholderScreen({ emoji, title, description }: Props) 
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
@@ -42,22 +38,24 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingHorizontal: 28,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.mist,
   },
   emoji: {
+    fontFamily: fonts.body,
     fontSize: 52,
     marginBottom: 18,
   },
   title: {
+    fontFamily: fonts.title,
     fontSize: 30,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 10,
   },
   description: {
+    fontFamily: fonts.body,
     fontSize: 16,
     lineHeight: 24,
     textAlign: 'center',
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
 });

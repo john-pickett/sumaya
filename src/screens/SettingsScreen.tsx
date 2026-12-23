@@ -1,24 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../store/settingsStore';
 import type { NotificationTime } from '../store/settingsStore';
 import { useChimePlayer, CHIME_OPTIONS } from '../hooks/useChimePlayer';
 import { useFanfarePlayer, FANFARE_OPTIONS } from '../hooks/useFanfarePlayer';
 import { requestNotificationPermission } from '../hooks/usePushNotifications';
+import ScreenHeader from '../components/ScreenHeader';
 import NotificationReminderModal from '../components/NotificationReminderModal';
 import NotificationTimePickerModal from '../components/NotificationTimePickerModal';
-import { useTheme } from '../hooks/useTheme';
 import type { ChimeId, FanfareId } from '../types/breathing';
-import type { ThemeId, Colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 type SubScreen = 'main' | 'chime' | 'fanfare';
-
-const THEME_OPTIONS: { id: ThemeId; label: string }[] = [
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'system', label: 'System' },
-];
 
 // ─── Shared option list renderer ─────────────────────────────────────────────
 
@@ -29,15 +22,11 @@ function OptionList<T extends string>({
   selectedId,
   onSelect,
   onPreview,
-  colors,
-  styles,
 }: {
   options: OptionItem[];
   selectedId: T;
   onSelect: (id: T) => void;
   onPreview: (id: T) => void;
-  colors: Colors;
-  styles: ReturnType<typeof makeStyles>;
 }) {
   return (
     <View style={styles.card}>
@@ -75,27 +64,6 @@ function OptionList<T extends string>({
   );
 }
 
-// ─── Sub-screen header ────────────────────────────────────────────────────────
-
-function SubHeader({
-  title,
-  onBack,
-  styles,
-}: {
-  title: string;
-  onBack: () => void;
-  styles: ReturnType<typeof makeStyles>;
-}) {
-  return (
-    <View style={styles.subHeader}>
-      <Pressable onPress={onBack} hitSlop={12}>
-        <Text style={styles.backText}>← Back</Text>
-      </Pressable>
-      <Text style={styles.subTitle}>{title}</Text>
-    </View>
-  );
-}
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
@@ -103,11 +71,7 @@ export default function SettingsScreen() {
   const [notifReminderVisible, setNotifReminderVisible] = useState(false);
   const [notifTimePickerVisible, setNotifTimePickerVisible] = useState(false);
 
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  const themeId = useSettingsStore((s) => s.themeId);
-  const setThemeId = useSettingsStore((s) => s.setThemeId);
   const selectedChimeId = useSettingsStore((s) => s.selectedChimeId);
   const setChimeId = useSettingsStore((s) => s.setChimeId);
   const selectedFanfareId = useSettingsStore((s) => s.selectedFanfareId);
@@ -136,20 +100,18 @@ export default function SettingsScreen() {
 
   if (subScreen === 'chime') {
     return (
-      <SafeAreaView style={styles.container}>
-        <SubHeader title="Chime" onBack={() => setSubScreen('main')} styles={styles} />
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.sectionLabel}>SELECT A CHIME SOUND</Text>
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+          <ScreenHeader title="Chime" onBack={() => setSubScreen('main')} />
+          <Text style={styles.sectionLabel}>Select a chime sound</Text>
           <OptionList
             options={CHIME_OPTIONS}
             selectedId={selectedChimeId}
             onSelect={(id) => setChimeId(id as ChimeId)}
             onPreview={(id) => previewChime(id as ChimeId)}
-            colors={colors}
-            styles={styles}
           />
         </ScrollView>
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -157,52 +119,29 @@ export default function SettingsScreen() {
 
   if (subScreen === 'fanfare') {
     return (
-      <SafeAreaView style={styles.container}>
-        <SubHeader title="Fanfare" onBack={() => setSubScreen('main')} styles={styles} />
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.sectionLabel}>SELECT A FANFARE SOUND</Text>
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+          <ScreenHeader title="Fanfare" onBack={() => setSubScreen('main')} />
+          <Text style={styles.sectionLabel}>Select a fanfare sound</Text>
           <OptionList
             options={FANFARE_OPTIONS}
             selectedId={selectedFanfareId}
             onSelect={(id) => setFanfareId(id as FanfareId)}
             onPreview={(id) => previewFanfare(id as FanfareId)}
-            colors={colors}
-            styles={styles}
           />
         </ScrollView>
-      </SafeAreaView>
+      </View>
     );
   }
 
   // ── Main screen ────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <Text style={styles.screenTitle}>Settings</Text>
-        </View>
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+        <ScreenHeader title="Settings" />
 
-        {/* Appearance */}
-        <Text style={styles.sectionLabel}>APPEARANCE</Text>
-        <View style={styles.segmentCard}>
-          {THEME_OPTIONS.map((opt) => {
-            const isActive = opt.id === themeId;
-            return (
-              <Pressable
-                key={opt.id}
-                style={[styles.segmentButton, isActive && styles.segmentButtonActive]}
-                onPress={() => setThemeId(opt.id)}
-              >
-                <Text style={[styles.segmentLabel, isActive && styles.segmentLabelActive]}>
-                  {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={styles.sectionLabel}>SOUND</Text>
+        <Text style={styles.sectionLabel}>Sound</Text>
 
         <View style={styles.card}>
           {/* Chime row */}
@@ -228,7 +167,7 @@ export default function SettingsScreen() {
 
         {__DEV__ && (
           <>
-            <Text style={styles.sectionLabel}>DEVELOPER</Text>
+            <Text style={styles.sectionLabel}>Developer</Text>
             <View style={styles.card}>
               <Pressable style={styles.prefRow} onPress={() => setNotifReminderVisible(true)}>
                 <Text style={styles.prefLabel}>Notification prompt flow</Text>
@@ -253,101 +192,43 @@ export default function SettingsScreen() {
           />
         </>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.lavender,
   },
   scroll: {
     paddingBottom: 48,
   },
-  // Main header
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  screenTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  // Sub-screen header
-  subHeader: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backText: {
-    fontSize: 16,
-    color: colors.accent,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  subTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
   // Section label
   sectionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    letterSpacing: 0.8,
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.inkSoft,
     marginHorizontal: 20,
-    marginTop: 20,
+    marginTop: 8,
     marginBottom: 8,
   },
   // Shared card
   card: {
+    marginBottom: 20,
     marginHorizontal: 16,
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.mist,
     overflow: 'hidden',
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border,
+    backgroundColor: colors.mist,
     marginLeft: 52,
-  },
-  // Segmented appearance picker
-  segmentCard: {
-    marginHorizontal: 16,
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: 'row',
-    padding: 4,
-    gap: 4,
-  },
-  segmentButton: {
-    flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    borderRadius: 10,
-  },
-  segmentButtonActive: {
-    backgroundColor: colors.accent,
-  },
-  segmentLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  segmentLabelActive: {
-    color: colors.white,
   },
   // Main screen preference rows
   prefRow: {
@@ -358,9 +239,9 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   prefLabel: {
+    fontFamily: fonts.body,
     fontSize: 16,
-    fontWeight: '500',
-    color: colors.textPrimary,
+    color: colors.ink,
   },
   prefRight: {
     flexDirection: 'row',
@@ -368,12 +249,14 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     gap: 4,
   },
   prefValue: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
   chevron: {
+    fontFamily: fonts.body,
     fontSize: 20,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
     lineHeight: 22,
   },
   // Option list rows (sub-screens)
@@ -384,53 +267,55 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   optionRowSelected: {
-    backgroundColor: colors.accent + '12',
+    backgroundColor: colors.lavender,
   },
   radio: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: colors.borderLight,
+    borderColor: colors.mist,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
   },
   radioSelected: {
-    borderColor: colors.accent,
+    borderColor: colors.violet,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.violet,
   },
   optionText: {
     flex: 1,
   },
   optionName: {
+    fontFamily: fonts.body,
     fontSize: 16,
-    fontWeight: '500',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 2,
   },
   optionNameSelected: {
-    fontWeight: '600',
-    color: colors.accent,
+    fontFamily: fonts.bold,
+    color: colors.violet,
   },
   optionDesc: {
+    fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
   playButton: {
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   playIcon: {
+    fontFamily: fonts.body,
     fontSize: 14,
-    color: colors.borderLight,
+    color: colors.inkSoft,
   },
   playIconSelected: {
-    color: colors.accent,
+    color: colors.violet,
   },
 });

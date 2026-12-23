@@ -1,7 +1,5 @@
-import { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../hooks/useTheme';
-import type { Colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 type Props = {
   visible: boolean;
@@ -39,8 +37,6 @@ const CLOSING_NOTE =
   `A good way to end a session: before you open your eyes, take one slow, deliberate breath, and take a moment to notice how you feel compared to when you started. That small act of reflection helps the habit take root.`;
 
 export default function HowToMeditateModal({ visible, onClose }: Props) {
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
     <Modal visible={visible} transparent animationType="slide">
@@ -72,11 +68,11 @@ export default function HowToMeditateModal({ visible, onClose }: Props) {
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: colors.modalBackdrop,
+    backgroundColor: colors.backdrop,
   },
   card: {
     backgroundColor: colors.card,
@@ -84,7 +80,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     borderTopRightRadius: 24,
     height: '88%',
     paddingBottom: 40,
-    shadowColor: colors.shadow,
+    shadowColor: colors.night,
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -94,7 +90,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.borderLight,
+    backgroundColor: colors.mist,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 4,
@@ -106,17 +102,17 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.mist,
   },
   title: {
+    fontFamily: fonts.bold,
     fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
   },
   closeBtn: {
+    fontFamily: fonts.body,
     fontSize: 18,
-    color: colors.textSecondary,
-    fontWeight: '500',
+    color: colors.inkSoft,
   },
   scrollView: {
     flex: 1,
@@ -129,19 +125,19 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     marginBottom: 24,
   },
   sectionHeading: {
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 8,
   },
   sectionBody: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
     lineHeight: 23,
   },
   closingNote: {
     marginTop: 4,
     marginBottom: 8,
-    fontStyle: 'italic',
   },
 });

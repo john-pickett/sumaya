@@ -11,6 +11,7 @@ export type Exercise = {
   emotion: string;
   emoji: string;
   color: string;
+  band: string;
   shape: Shape;
   description: string;
   phases: Phase[];

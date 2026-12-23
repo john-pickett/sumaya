@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBreathingAnimation } from '../hooks/useBreathingAnimation';
+import PrimaryButton from '../components/PrimaryButton';
+import { BackButton } from '../components/ScreenHeader';
+import Sun from '../components/Sun';
 import BreathingShape from '../components/BreathingShape';
 import PostExerciseMoodDialog from '../components/PostExerciseMoodDialog';
 import ReviewPromptModal from '../components/ReviewPromptModal';
 import { useSessionStore } from '../store/sessionStore';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
 import type { Exercise, MoodValue } from '../types/breathing';
-import { useTheme } from '../hooks/useTheme';
 import { track } from '../lib/analytics';
-import type { Colors } from '../theme';
+import { colors, fonts } from '../theme';
+
+const SHAPE_SIZE = 260;
 
 type Props = {
   exercise: Exercise;
@@ -25,8 +29,6 @@ export default function BreathingExerciseScreen({ exercise, onBack }: Props) {
   const [dialogVisible, setDialogVisible] = useState(false);
   const reviewPrompt = useReviewPrompt();
 
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const cycleWord = cyclesRemaining === 1 ? 'cycle' : 'cycles';
 
@@ -65,45 +67,37 @@ export default function BreathingExerciseScreen({ exercise, onBack }: Props) {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: exercise.color + '18' }]}>
-      <Pressable style={styles.backButton} onPress={onBack} hitSlop={12}>
-        <Text style={styles.backText}>← Back</Text>
-      </Pressable>
+    <SafeAreaView style={[styles.container, { backgroundColor: exercise.band }]} edges={['top']}>
+      <View style={styles.back}>
+        <BackButton onPress={onBack} />
+      </View>
 
       {status === 'done' ? (
         <View style={styles.body}>
-          <Text style={styles.doneEmoji}>🌿</Text>
+          <Sun size={170} />
           <Text style={styles.doneHeading}>Well done</Text>
           <Text style={styles.doneSubtext}>
             You completed {exercise.length} {exercise.length === 1 ? 'cycle' : 'cycles'} of{' '}
             {exercise.name}.
           </Text>
-          <Pressable
-            style={[styles.doneButton, { backgroundColor: exercise.color }]}
-            onPress={onBack}
-          >
-            <Text style={styles.doneButtonText}>Finish</Text>
-          </Pressable>
+          <PrimaryButton label="Finish" onPress={onBack} />
         </View>
       ) : (
         <View style={styles.body}>
           <Text style={styles.exerciseName}>{exercise.name}</Text>
 
           <View style={styles.shapeContainer}>
-            <BreathingShape scale={scale} exercise={exercise} size={160} />
-            {status === 'countdown' && (
-              <View style={styles.countdownOverlay}>
-                <Text style={[styles.countdownNumber, { color: exercise.color }]}>
-                  {countdownLabel}
+            <BreathingShape scale={scale} exercise={exercise} size={SHAPE_SIZE} />
+            <View style={styles.countdownOverlay}>
+                <Text style={styles.countdownNumber}>
+                  {status === 'countdown' ? countdownLabel : secondsRemaining}
                 </Text>
-              </View>
-            )}
+            </View>
           </View>
 
           {status === 'running' ? (
             <>
               <Text style={styles.phaseLabel}>{currentPhaseLabel}</Text>
-              <Text style={styles.phaseSecs}>{secondsRemaining}s</Text>
               <Text style={styles.cyclesRemaining}>
                 {cyclesRemaining} {cycleWord} remaining
               </Text>
@@ -116,7 +110,6 @@ export default function BreathingExerciseScreen({ exercise, onBack }: Props) {
 
       <PostExerciseMoodDialog
         visible={dialogVisible}
-        accentColor={exercise.color}
         onSelect={handleMoodSelect}
         onSkip={handleSkip}
       />
@@ -129,40 +122,32 @@ export default function BreathingExerciseScreen({ exercise, onBack }: Props) {
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backButton: {
+  back: {
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 4,
-    alignSelf: 'flex-start',
-  },
-  backText: {
-    fontSize: 16,
-    color: colors.textDark,
-    fontWeight: '500',
+    paddingTop: 14,
   },
   body: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 60,
+    paddingBottom: 32,
   },
   exerciseName: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: 48,
-    letterSpacing: 0.3,
+    fontFamily: fonts.title,
+    fontSize: 24,
+    color: colors.white,
+    marginBottom: 24,
   },
   shapeContainer: {
-    width: 200,
-    height: 200,
+    width: SHAPE_SIZE,
+    height: SHAPE_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 48,
+    marginBottom: 24,
   },
   countdownOverlay: {
     ...StyleSheet.absoluteFill,
@@ -170,58 +155,42 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   countdownNumber: {
-    fontSize: 72,
-    fontWeight: '700',
+    fontFamily: fonts.title,
+    fontSize: 48,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
   },
   phaseLabel: {
-    fontSize: 28,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    fontFamily: fonts.title,
+    fontSize: 34,
+    color: colors.white,
     marginBottom: 8,
-    letterSpacing: 0.5,
-  },
-  phaseSecs: {
-    fontSize: 18,
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-    marginBottom: 20,
   },
   cyclesRemaining: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.textMuted,
+    color: colors.white,
   },
   startingText: {
+    fontFamily: fonts.body,
     fontSize: 18,
-    color: colors.textMuted,
-    fontStyle: 'italic',
+    color: colors.white,
   },
   // done screen
-  doneEmoji: {
-    fontSize: 56,
-    marginBottom: 16,
-  },
   doneHeading: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontFamily: fonts.title,
+    marginTop: 12,
+    fontSize: 36,
+    color: colors.white,
     marginBottom: 12,
   },
   doneSubtext: {
+    fontFamily: fonts.body,
     fontSize: 16,
-    color: colors.textMid,
+    color: colors.white,
     textAlign: 'center',
     marginHorizontal: 40,
     lineHeight: 24,
     marginBottom: 40,
-  },
-  doneButton: {
-    paddingHorizontal: 48,
-    paddingVertical: 14,
-    borderRadius: 30,
-  },
-  doneButtonText: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: colors.white,
   },
 });

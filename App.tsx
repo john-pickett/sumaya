@@ -1,6 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import BreathingListScreen from './src/screens/BreathingListScreen';
 import BreathingExerciseScreen from './src/screens/BreathingExerciseScreen';
@@ -9,19 +14,19 @@ import JourneyScreen from './src/screens/JourneyScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import PlaceholderScreen from './src/screens/PlaceholderScreen';
 import { usePushNotifications } from './src/hooks/usePushNotifications';
-import { useTheme, useIsDark } from './src/hooks/useTheme';
 import { trackScreen } from './src/lib/analytics';
-import type { Colors } from './src/theme';
+import { colors, fonts } from './src/theme';
+import TabIcon, { type TabKey } from './src/components/TabIcon';
 import type { Exercise } from './src/types/breathing';
 
-type TabKey = 'meditate' | 'breathe' | 'journey' | 'settings';
-
-const tabs: { key: TabKey; label: string; icon: string }[] = [
-  { key: 'meditate', label: 'Meditate', icon: '🧘' },
-  { key: 'breathe', label: 'Breathe', icon: '☺️' },
-  { key: 'journey', label: 'Journey', icon: '🗺️' },
-  { key: 'settings', label: 'Settings', icon: '⚙️' },
+const tabs: { key: TabKey; label: string }[] = [
+  { key: 'meditate', label: 'Meditate' },
+  { key: 'breathe', label: 'Breathe' },
+  { key: 'journey', label: 'Journey' },
+  { key: 'settings', label: 'Settings' },
 ];
+
+SplashScreen.preventAutoHideAsync();
 
 export default function App() {
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
@@ -33,9 +38,12 @@ export default function App() {
     trackScreen(activeTab === 'breathe' && selectedExercise ? `/breathe/${selectedExercise.id}` : `/${activeTab}`);
   }, [activeTab, selectedExercise]);
 
-  const colors = useTheme();
-  const isDark = useIsDark();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const [fontsLoaded, fontError] = useFonts({ Fredoka_600SemiBold, Nunito_600SemiBold, Nunito_800ExtraBold });
+  const ready = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
   function renderCurrentTab() {
     switch (activeTab) {
@@ -60,6 +68,8 @@ export default function App() {
     }
   }
 
+  if (!ready) return null;
+
   return (
     <SafeAreaProvider>
       <View style={styles.app}>
@@ -72,9 +82,11 @@ export default function App() {
               <Pressable
                 key={tab.key}
                 style={styles.tabItem}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
                 onPress={() => setActiveTab(tab.key)}
               >
-                <Text style={[styles.tabIcon, isActive && styles.tabIconActive]}>{tab.icon}</Text>
+                <TabIcon tab={tab.key} color={isActive ? colors.sun : colors.mist} />
                 <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
                   {tab.label}
                 </Text>
@@ -83,24 +95,22 @@ export default function App() {
           })}
         </SafeAreaView>
       </View>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style="light" />
     </SafeAreaProvider>
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   app: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.dusk,
   },
   content: {
     flex: 1,
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: colors.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.dusk,
     paddingTop: 10,
     paddingBottom: 14,
     paddingHorizontal: 8,
@@ -112,19 +122,12 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     gap: 4,
     paddingVertical: 4,
   },
-  tabIcon: {
-    fontSize: 20,
-    opacity: 0.55,
-  },
-  tabIconActive: {
-    opacity: 1,
-  },
   tabLabel: {
+    fontFamily: fonts.bold,
     fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    color: colors.mist,
   },
   tabLabelActive: {
-    color: colors.textPrimary,
+    color: colors.sun,
   },
 });

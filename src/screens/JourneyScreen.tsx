@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar } from 'react-native-calendars';
+import ScreenHeader from '../components/ScreenHeader';
+import Sun from '../components/Sun';
 import { useSessionStore } from '../store/sessionStore';
 import type { MoodValue, SessionLog, MeditationLog } from '../types/breathing';
 import { calculateStreaks, toLocalDateKey } from '../utils/streaks';
-import { useTheme } from '../hooks/useTheme';
-import type { Colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const DOT_MEDITATION = { key: 'meditation', color: '#4CAF50' };
-const DOT_BREATHING = { key: 'breathing', color: '#F9A825' };
+const DOT_MEDITATION = { key: 'meditation', color: '#7B68B5', selectedDotColor: '#FFFFFF' };
+const DOT_BREATHING = { key: 'breathing', color: '#EE9E2E', selectedDotColor: '#FFC56B' };
 
 const MOOD_EMOJI: Record<MoodValue, string> = {
   awful: '😩', bad: '😔', meh: '😐', good: '🙂', great: '😊', amazing: '🤩',
@@ -19,6 +19,28 @@ const MOOD_EMOJI: Record<MoodValue, string> = {
 
 const MOOD_LABEL: Record<MoodValue, string> = {
   awful: 'awful', bad: 'bad', meh: 'meh', good: 'good', great: 'great', amazing: 'amazing',
+};
+
+// 'normal' because the font file already has the weight
+const CALENDAR_THEME = {
+  calendarBackground: colors.card,
+  textSectionTitleColor: colors.inkSoft,
+  selectedDayBackgroundColor: colors.violet,
+  selectedDayTextColor: colors.white,
+  todayTextColor: colors.violet,
+  dayTextColor: colors.ink,
+  textDisabledColor: '#A79CC4',
+  arrowColor: colors.violet,
+  monthTextColor: colors.ink,
+  textDayFontFamily: fonts.body,
+  textDayFontWeight: 'normal' as const,
+  textMonthFontFamily: fonts.title,
+  textMonthFontWeight: 'normal' as const,
+  textDayHeaderFontFamily: fonts.bold,
+  textDayHeaderFontWeight: 'normal' as const,
+  textDayFontSize: 16,
+  textMonthFontSize: 20,
+  textDayHeaderFontSize: 13,
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -75,7 +97,7 @@ function mostCommon<T>(arr: T[]): T | null {
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type MarkedDay = {
-  dots?: { key: string; color: string }[];
+  dots?: { key: string; color: string; selectedDotColor: string }[];
   marked?: boolean;
   selected?: boolean;
   selectedColor?: string;
@@ -91,25 +113,6 @@ export default function JourneyScreen() {
   const sessions = useSessionStore((s) => s.sessions);
   const meditationSessions = useSessionStore((s) => s.meditationSessions);
 
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-
-  const calendarTheme = useMemo(() => ({
-    calendarBackground: colors.card,
-    textSectionTitleColor: colors.textSecondary,
-    selectedDayBackgroundColor: colors.accent,
-    selectedDayTextColor: colors.white,
-    todayTextColor: colors.accent,
-    dayTextColor: colors.textPrimary,
-    textDisabledColor: colors.borderLight,
-    arrowColor: colors.accent,
-    monthTextColor: colors.textPrimary,
-    textMonthFontWeight: '700' as const,
-    textDayHeaderFontWeight: '600' as const,
-    textDayFontSize: 15,
-    textMonthFontSize: 17,
-    textDayHeaderFontSize: 12,
-  }), [colors]);
 
   const streakData = useMemo(() => calculateStreaks(meditationSessions), [meditationSessions]);
 
@@ -156,17 +159,17 @@ export default function JourneyScreen() {
     const result: Record<string, MarkedDay> = {};
 
     for (const [date, flags] of Object.entries(dayMap)) {
-      const dots: { key: string; color: string }[] = [];
+      const dots: { key: string; color: string; selectedDotColor: string }[] = [];
       if (flags.hasMeditation) dots.push(DOT_MEDITATION);
       if (flags.hasBreathing) dots.push(DOT_BREATHING);
       result[date] = { dots, marked: true };
     }
 
     const today = toLocalDateKey(new Date().toISOString());
-    result[today] = { ...result[today], selected: true, selectedColor: colors.accent };
+    result[today] = { ...result[today], selected: true, selectedColor: colors.violet };
 
     return result;
-  }, [sessions, meditationSessions, colors.accent]);
+  }, [sessions, meditationSessions]);
 
   const dayEntries = useMemo((): DayEntry[] => {
     if (!selectedDate) return [];
@@ -192,15 +195,9 @@ export default function JourneyScreen() {
 
   if (viewMode === 'day') {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.dayHeader}>
-          <Pressable onPress={() => setViewMode('month')} hitSlop={12}>
-            <Text style={styles.backText}>← Back</Text>
-          </Pressable>
-          <Text style={styles.dayTitle}>{formatDayTitle(selectedDate)}</Text>
-        </View>
-
-        <ScrollView contentContainerStyle={styles.scroll}>
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+          <ScreenHeader title={formatDayTitle(selectedDate)} onBack={() => setViewMode('month')} />
           {dayEntries.map((entry) => {
             const isMeditation = entry.kind === 'meditation';
             const barColor = isMeditation ? DOT_MEDITATION.color : DOT_BREATHING.color;
@@ -229,30 +226,30 @@ export default function JourneyScreen() {
             );
           })}
         </ScrollView>
-      </SafeAreaView>
+      </View>
     );
   }
 
   // ── Month View ───────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.screenTitle}>Journey</Text>
-      </View>
-
+    <View style={styles.container}>
       {hasNoSessions ? (
+        <>
+        <ScreenHeader title="Journey" />
         <View style={styles.emptyContainer}>
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyEmoji}>🗺️</Text>
+            <Sun size={130} />
             <Text style={styles.emptyTitle}>No sessions yet</Text>
             <Text style={styles.emptyDesc}>
               Complete a meditation or breathing exercise and it will appear here.
             </Text>
           </View>
         </View>
+        </>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
+          <ScreenHeader title="Journey" />
           {meditationSessions.length > 0 && (
             <View style={styles.statsRow}>
               <View style={styles.statCard}>
@@ -276,11 +273,11 @@ export default function JourneyScreen() {
           )}
           <View style={styles.calendarCard}>
             <Calendar
-              key={`${visibleMonth}-${colors.background}`}
+              key={visibleMonth}
               current={visibleMonth}
               markingType="multi-dot"
               markedDates={markedDates}
-              theme={calendarTheme}
+              theme={CALENDAR_THEME}
               disableArrowRight={isAtCurrentMonth}
               maxDate={new Date().toISOString().split('T')[0]}
               onPressArrowLeft={() => setVisibleMonth((month) => shiftMonth(month, -1))}
@@ -373,28 +370,18 @@ export default function JourneyScreen() {
           )}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.lavender,
   },
   // Month view
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  screenTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
   scroll: {
     paddingBottom: 40,
   },
@@ -402,9 +389,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 8,
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 20,
     overflow: 'hidden',
   },
   legendRow: {
@@ -424,9 +409,9 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     borderRadius: 5,
   },
   legendLabel: {
+    fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '500',
+    color: colors.inkSoft,
   },
   // Empty state
   emptyContainer: {
@@ -442,50 +427,25 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingVertical: 40,
     paddingHorizontal: 28,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyEmoji: {
-    fontSize: 48,
-    marginBottom: 16,
   },
   emptyTitle: {
+    fontFamily: fonts.title,
     fontSize: 22,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 10,
   },
   emptyDesc: {
+    fontFamily: fonts.body,
     fontSize: 15,
     lineHeight: 22,
     textAlign: 'center',
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
   // Day view
-  dayHeader: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backText: {
-    fontSize: 16,
-    color: colors.accent,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  dayTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
   sessionCard: {
     flexDirection: 'row',
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 20,
     marginHorizontal: 16,
     marginVertical: 6,
     overflow: 'hidden',
@@ -501,22 +461,24 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingVertical: 12,
   },
   sessionTime: {
+    fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '500',
+    color: colors.inkSoft,
     marginBottom: 3,
   },
   sessionTitle: {
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 2,
   },
   sessionDuration: {
+    fontFamily: fonts.body,
     fontSize: 13,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
   sessionMood: {
+    fontFamily: fonts.body,
     fontSize: 24,
     paddingRight: 14,
   },
@@ -531,33 +493,32 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 20,
     paddingVertical: 16,
     paddingHorizontal: 12,
     alignItems: 'center',
   },
   statEmoji: {
+    fontFamily: fonts.body,
     fontSize: 24,
     marginBottom: 6,
   },
   statNumber: {
+    fontFamily: fonts.title,
     fontSize: 32,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     lineHeight: 36,
   },
   statLabel: {
+    fontFamily: fonts.body,
     fontSize: 12,
-    fontWeight: '500',
-    color: colors.textSecondary,
+    color: colors.inkSoft,
     marginTop: 2,
   },
   statDateRange: {
+    fontFamily: fonts.body,
     fontSize: 11,
-    color: colors.accent,
-    fontWeight: '500',
+    color: colors.violet,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -566,26 +527,25 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 16,
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 20,
     paddingVertical: 18,
     paddingHorizontal: 18,
     gap: 8,
   },
   journeyTitle: {
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     marginBottom: 4,
   },
   journeyBody: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
     lineHeight: 22,
   },
   journeyBold: {
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontFamily: fonts.bold,
+    color: colors.ink,
   },
 });

@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { useTheme } from '../hooks/useTheme';
-import type { Colors } from '../theme';
+import PrimaryButton from './PrimaryButton';
+import { colors, fonts } from '../theme';
 import type { NotificationTime } from '../store/settingsStore';
 
 type Props = {
@@ -47,36 +47,35 @@ type DropdownProps = {
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
-  dropdownStyles: ReturnType<typeof makeDropdownStyles>;
 };
 
-function Dropdown({ label, displayValue, open, onToggle, children, dropdownStyles: d }: DropdownProps) {
+function Dropdown({ label, displayValue, open, onToggle, children }: DropdownProps) {
   const [headerHeight, setHeaderHeight] = useState(0);
 
   return (
-    <View style={[d.container, open && d.containerOpen]}>
+    <View style={[dropdownStyles.container, open && dropdownStyles.containerOpen]}>
       <View onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
-        <Text style={d.label}>{label}</Text>
+        <Text style={dropdownStyles.label}>{label}</Text>
         <Pressable
           style={({ pressed }) => [
-            d.trigger,
-            open && d.triggerOpen,
-            pressed && d.triggerPressed,
+            dropdownStyles.trigger,
+            open && dropdownStyles.triggerOpen,
+            pressed && dropdownStyles.triggerPressed,
           ]}
           onPress={onToggle}
         >
-          <Text style={[d.triggerText, open && d.triggerTextOpen]}>
+          <Text style={[dropdownStyles.triggerText, open && dropdownStyles.triggerTextOpen]}>
             {displayValue}
           </Text>
-          <Text style={[d.chevron, open && d.chevronOpen]}>
+          <Text style={[dropdownStyles.chevron, open && dropdownStyles.chevronOpen]}>
             {open ? '▲' : '▼'}
           </Text>
         </Pressable>
       </View>
 
       {open && (
-        <View style={[d.listWrapper, { top: headerHeight }]}>
-          <ScrollView style={d.list} nestedScrollEnabled bounces={false}>
+        <View style={[dropdownStyles.listWrapper, { top: headerHeight }]}>
+          <ScrollView style={dropdownStyles.list} nestedScrollEnabled bounces={false}>
             {children}
           </ScrollView>
         </View>
@@ -89,20 +88,19 @@ type OptionProps = {
   label: string;
   selected: boolean;
   onPress: () => void;
-  dropdownStyles: ReturnType<typeof makeDropdownStyles>;
 };
 
-function DropdownOption({ label, selected, onPress, dropdownStyles: d }: OptionProps) {
+function DropdownOption({ label, selected, onPress }: OptionProps) {
   return (
     <Pressable
       style={({ pressed }) => [
-        d.option,
-        selected && d.optionSelected,
-        pressed && d.optionPressed,
+        dropdownStyles.option,
+        selected && dropdownStyles.optionSelected,
+        pressed && dropdownStyles.optionPressed,
       ]}
       onPress={onPress}
     >
-      <Text style={[d.optionText, selected && d.optionTextSelected]}>
+      <Text style={[dropdownStyles.optionText, selected && dropdownStyles.optionTextSelected]}>
         {label}
       </Text>
     </Pressable>
@@ -115,9 +113,6 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
   const [isPM, setIsPM] = useState(false);
   const [openPicker, setOpenPicker] = useState<OpenPicker>(null);
 
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const dropdownStyles = useMemo(() => makeDropdownStyles(colors), [colors]);
 
   function togglePicker(picker: 'hour' | 'minute') {
     setOpenPicker((prev) => (prev === picker ? null : picker));
@@ -148,7 +143,6 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
               displayValue={String(hour)}
               open={openPicker === 'hour'}
               onToggle={() => togglePicker('hour')}
-              dropdownStyles={dropdownStyles}
             >
               {HOURS.map((h) => (
                 <DropdownOption
@@ -156,7 +150,6 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
                   label={String(h)}
                   selected={h === hour}
                   onPress={() => { setHour(h); setOpenPicker(null); }}
-                  dropdownStyles={dropdownStyles}
                 />
               ))}
             </Dropdown>
@@ -166,7 +159,6 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
               displayValue={minuteLabel(minute)}
               open={openPicker === 'minute'}
               onToggle={() => togglePicker('minute')}
-              dropdownStyles={dropdownStyles}
             >
               {MINUTES.map((m) => (
                 <DropdownOption
@@ -174,7 +166,6 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
                   label={minuteLabel(m)}
                   selected={m === minute}
                   onPress={() => { setMinute(m); setOpenPicker(null); }}
-                  dropdownStyles={dropdownStyles}
                 />
               ))}
             </Dropdown>
@@ -195,12 +186,7 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
             </Pressable>
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.setButton, pressed && styles.setButtonPressed]}
-            onPress={handleSet}
-          >
-            <Text style={styles.setButtonText}>Set reminder</Text>
-          </Pressable>
+          <PrimaryButton label="Set reminder" onPress={handleSet} style={styles.button} />
           <Pressable onPress={handleSkip} hitSlop={12}>
             <Text style={styles.skipText}>Skip</Text>
           </Pressable>
@@ -210,7 +196,7 @@ export default function NotificationTimePickerModal({ visible, onSet, onSkip }: 
   );
 }
 
-const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
+const dropdownStyles = StyleSheet.create({
   container: {
     flex: 1,
     zIndex: 1,
@@ -219,11 +205,10 @@ const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
     zIndex: 20,
   },
   label: {
+    fontFamily: fonts.bold,
     fontSize: 12,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    color: colors.inkSoft,
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
     marginBottom: 6,
   },
   trigger: {
@@ -234,11 +219,11 @@ const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    backgroundColor: colors.background,
+    borderColor: colors.mist,
+    backgroundColor: colors.lavender,
   },
   triggerOpen: {
-    borderColor: colors.accent,
+    borderColor: colors.violet,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     borderBottomWidth: 0,
@@ -247,19 +232,20 @@ const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
     opacity: 0.75,
   },
   triggerText: {
+    fontFamily: fonts.bold,
     fontSize: 16,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    color: colors.ink,
   },
   triggerTextOpen: {
-    color: colors.accent,
+    color: colors.violet,
   },
   chevron: {
+    fontFamily: fonts.body,
     fontSize: 10,
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
   chevronOpen: {
-    color: colors.accent,
+    color: colors.violet,
   },
   listWrapper: {
     position: 'absolute',
@@ -267,7 +253,7 @@ const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
     right: 0,
     zIndex: 20,
     elevation: 20,
-    shadowColor: colors.shadow,
+    shadowColor: colors.night,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -276,7 +262,7 @@ const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
     maxHeight: 180,
     borderWidth: 1.5,
     borderTopWidth: 0,
-    borderColor: colors.accent,
+    borderColor: colors.violet,
     borderBottomLeftRadius: 10,
     borderBottomRightRadius: 10,
     backgroundColor: colors.card,
@@ -286,47 +272,51 @@ const makeDropdownStyles = (colors: Colors) => StyleSheet.create({
     paddingVertical: 11,
   },
   optionSelected: {
-    backgroundColor: colors.accent + '18',
+    backgroundColor: colors.violet + '18',
   },
   optionPressed: {
-    backgroundColor: colors.accent + '10',
+    backgroundColor: colors.violet + '10',
   },
   optionText: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    fontWeight: '500',
-    color: colors.textPrimary,
+    color: colors.ink,
   },
   optionTextSelected: {
-    color: colors.accent,
-    fontWeight: '600',
+    fontFamily: fonts.bold,
+    color: colors.violet,
   },
 });
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
+  button: {
+    alignSelf: 'stretch',
+    marginBottom: 16,
+  },
   backdrop: {
     flex: 1,
-    backgroundColor: colors.modalBackdrop,
+    backgroundColor: colors.backdrop,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: 28,
     paddingVertical: 28,
     paddingHorizontal: 24,
     width: '100%',
     alignItems: 'center',
-    shadowColor: colors.shadow,
+    shadowColor: colors.night,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 8,
   },
   title: {
+    fontFamily: fonts.title,
     fontSize: 20,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.ink,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -348,43 +338,24 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    backgroundColor: colors.background,
+    borderColor: colors.mist,
+    backgroundColor: colors.lavender,
   },
   ampmPillActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.violet,
+    borderColor: colors.violet,
   },
   ampmText: {
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    color: colors.inkSoft,
   },
   ampmTextActive: {
     color: colors.white,
   },
-  setButton: {
-    backgroundColor: colors.accent,
-    paddingHorizontal: 48,
-    paddingVertical: 14,
-    borderRadius: 32,
-    marginBottom: 16,
-    width: '100%',
-    alignItems: 'center',
-    zIndex: 1,
-  },
-  setButtonPressed: {
-    opacity: 0.85,
-  },
-  setButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.white,
-    letterSpacing: 0.3,
-  },
   skipText: {
+    fontFamily: fonts.body,
     fontSize: 15,
-    color: colors.textFaint,
-    fontWeight: '500',
+    color: colors.inkSoft,
   },
 });

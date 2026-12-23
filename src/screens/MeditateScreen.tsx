@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import * as Notifications from 'expo-notifications';
 import { useMeditationTimer } from '../hooks/useMeditationTimer';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
 import { requestNotificationPermission } from '../hooks/usePushNotifications';
+import PrimaryButton from '../components/PrimaryButton';
+import Sky from '../components/Sky';
+import Sun from '../components/Sun';
 import PostExerciseMoodDialog from '../components/PostExerciseMoodDialog';
 import HowToMeditateModal from '../components/HowToMeditateModal';
 import NotificationReminderModal from '../components/NotificationReminderModal';
@@ -16,9 +19,8 @@ import { useSettingsStore } from '../store/settingsStore';
 import type { NotificationTime } from '../store/settingsStore';
 import type { MoodValue } from '../types/breathing';
 import { calculateStreaks } from '../utils/streaks';
-import { useTheme } from '../hooks/useTheme';
 import { track } from '../lib/analytics';
-import type { Colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 const DURATION_OPTIONS = [2, 5, 10, 15, 20, 30];
 
@@ -43,10 +45,8 @@ export default function MeditateScreen() {
   const [notifReminderVisible, setNotifReminderVisible] = useState(false);
   const [notifTimePickerVisible, setNotifTimePickerVisible] = useState(false);
   const reviewPrompt = useReviewPrompt();
+  const sunSize = Math.min(220, useWindowDimensions().height * 0.24);
 
-  const colors = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const accent = colors.accent;
 
   const { status, totalSeconds, secondsRemaining, progress, prepMessage, start, reset } = useMeditationTimer();
   const logMeditationSession = useSessionStore((s) => s.logMeditationSession);
@@ -126,23 +126,21 @@ export default function MeditateScreen() {
   if (status === 'done') {
     const minutesDone = Math.round(totalSeconds / 60);
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top']}>
+      <Sky ground={colors.dusk} hillHeight={150} />
         <View style={styles.body}>
-          <Text style={styles.doneEmoji}>👍</Text>
+          <Sun size={170} />
           <Text style={styles.doneHeading}>Good Job</Text>
           <Text style={styles.doneSubtext}>
             You meditated for {minutesDone} {minutesDone === 1 ? 'minute' : 'minutes'}.
           </Text>
-          <Pressable
-            style={[styles.startButton, { backgroundColor: accent }]}
+          <PrimaryButton
+            label="Done"
             onPress={() => { setDialogVisible(false); reset(); }}
-          >
-            <Text style={styles.startButtonText}>Done</Text>
-          </Pressable>
+          />
         </View>
         <PostExerciseMoodDialog
           visible={dialogVisible}
-          accentColor={accent}
           onSelect={handleMoodSelect}
           onSkip={handleSkip}
         />
@@ -167,7 +165,8 @@ export default function MeditateScreen() {
 
   if (status === 'preparing' || status === 'running') {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top']}>
+      <Sky ground={colors.dusk} hillHeight={150} />
         <View style={styles.body}>
           <View style={styles.arcContainer}>
             <View style={styles.arcWrapper}>
@@ -176,7 +175,7 @@ export default function MeditateScreen() {
                   cx={ARC_CENTER}
                   cy={ARC_CENTER}
                   r={ARC_RADIUS}
-                  stroke={colors.border}
+                  stroke="rgba(255,255,255,0.18)"
                   strokeWidth={STROKE_WIDTH}
                   fill="none"
                 />
@@ -184,7 +183,7 @@ export default function MeditateScreen() {
                   cx={ARC_CENTER}
                   cy={ARC_CENTER}
                   r={ARC_RADIUS}
-                  stroke={accent}
+                  stroke={colors.sun}
                   strokeWidth={STROKE_WIDTH}
                   fill="none"
                   strokeLinecap="round"
@@ -205,14 +204,21 @@ export default function MeditateScreen() {
 
   // idle
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <Sky ground={colors.dusk} hillHeight={150} />
       <View style={styles.header}>
-        <Text style={styles.screenTitle}>Meditate</Text>
-        <Pressable onPress={() => setInfoVisible(true)} hitSlop={16}>
-          <Text style={styles.infoBtnText}>ⓘ</Text>
+        <Text style={styles.screenTitle} accessibilityRole="header">Meditate</Text>
+        <Pressable
+          style={styles.infoButton}
+          onPress={() => setInfoVisible(true)}
+          hitSlop={12}
+          accessibilityRole="button"
+        >
+          <Text style={styles.infoText}>How to</Text>
         </Pressable>
       </View>
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.idleBody} showsVerticalScrollIndicator={false} bounces={false}>
+        <Sun size={sunSize} />
         <View style={styles.streakBadge}>
           <Text style={styles.streakBadgeText}>
             {currentStreak > 0
@@ -228,7 +234,7 @@ export default function MeditateScreen() {
             return (
               <Pressable
                 key={min}
-                style={[styles.durationPill, active && { backgroundColor: accent, borderColor: accent }]}
+                style={[styles.durationPill, active && styles.durationPillActive]}
                 onPress={() => setSelectedMinutes(min)}
               >
                 <Text style={[styles.durationText, active && styles.durationTextActive]}>
@@ -239,25 +245,23 @@ export default function MeditateScreen() {
           })}
         </View>
 
-        <Pressable
-          style={[styles.startButton, { backgroundColor: accent }]}
+        <PrimaryButton
+          label="Start"
           onPress={() => {
             track('meditation_started', { minutes: selectedMinutes });
             start(selectedMinutes);
           }}
-        >
-          <Text style={styles.startButtonText}>Start</Text>
-        </Pressable>
-      </View>
+          />
+      </ScrollView>
       <HowToMeditateModal visible={infoVisible} onClose={() => setInfoVisible(false)} />
     </SafeAreaView>
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.dusk,
   },
   body: {
     flex: 1,
@@ -271,72 +275,78 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 14,
     paddingBottom: 8,
   },
   screenTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  infoBtnText: {
-    fontSize: 24,
-    color: colors.textSecondary,
-    lineHeight: 28,
+    fontFamily: fonts.title,
+    fontSize: 32,
+    color: colors.white,
   },
   // idle
+  idleBody: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 48,
+  },
+  infoButton: {
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.5)',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+  },
+  infoText: {
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.white,
+  },
   streakBadge: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    marginBottom: 28,
+    borderRadius: 28,
+    backgroundColor: 'rgba(31,23,65,0.45)',
+    marginTop: 4,
+    marginBottom: 20,
   },
   streakBadgeText: {
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    color: colors.white,
   },
   label: {
-    fontSize: 16,
-    color: colors.textSecondary,
-    marginBottom: 16,
+    fontFamily: fonts.title,
+    fontSize: 20,
+    color: colors.white,
+    marginBottom: 12,
   },
   durationRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 10,
-    marginBottom: 48,
+    maxWidth: 280,
+    marginBottom: 28,
   },
   durationPill: {
-    paddingHorizontal: 18,
+    width: 84,
+    alignItems: 'center',
     paddingVertical: 10,
     borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(31,23,65,0.45)',
   },
   durationText: {
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    color: colors.white,
+  },
+  durationPillActive: {
+    backgroundColor: colors.white,
   },
   durationTextActive: {
-    color: colors.white,
-  },
-  startButton: {
-    paddingHorizontal: 56,
-    paddingVertical: 16,
-    borderRadius: 32,
-  },
-  startButtonText: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.white,
-    letterSpacing: 0.3,
+    color: colors.dusk,
   },
   // running
   arcContainer: {
@@ -350,33 +360,28 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     transform: [{ rotate: '135deg' }, { scaleX: -1 }],
   },
   countdown: {
-    fontSize: 52,
-    fontWeight: '200',
-    color: colors.textPrimary,
+    fontFamily: fonts.title,
+    fontSize: 60,
+    color: colors.white,
     fontVariant: ['tabular-nums'],
-    letterSpacing: 2,
   },
   prepMessage: {
+    fontFamily: fonts.body,
     marginTop: 36,
     fontSize: 20,
-    fontWeight: '500',
-    color: colors.textSecondary,
-    fontStyle: 'italic',
+    color: colors.white,
   },
   // done
-  doneEmoji: {
-    fontSize: 64,
-    marginBottom: 16,
-  },
   doneHeading: {
+    fontFamily: fonts.title,
     fontSize: 32,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.white,
     marginBottom: 12,
   },
   doneSubtext: {
+    fontFamily: fonts.body,
     fontSize: 16,
-    color: colors.textMid,
+    color: colors.white,
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 40,

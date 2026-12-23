@@ -1,75 +1,32 @@
-import { Animated, View } from 'react-native';
-import type { Exercise } from '../types/breathing';
+import { Animated } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import type { Exercise, Shape } from '../types/breathing';
 
 type Props = {
   scale: Animated.Value;
   exercise: Exercise;
-  size?: number;
+  size: number;
 };
 
-export default function BreathingShape({ scale, exercise, size = 160 }: Props) {
-  const { color, shape } = exercise;
-  const transform = [{ scale }];
+const SHAPES: Record<Shape, React.ReactNode> = {
+  square: <Rect x="14" y="14" width="172" height="172" rx="22" />,
+  circle: <Circle cx="100" cy="100" r="92" />,
+  triangle: <Path d="M100 26 L182 170 H18 Z" strokeWidth="18" strokeLinejoin="round" />,
+  star: (
+    <Path
+      d="M100 16 L125 70 L184 77 L140 117 L152 176 L100 146 L48 176 L60 117 L16 77 L75 70 Z"
+      strokeWidth="12"
+      strokeLinejoin="round"
+    />
+  ),
+};
 
-  if (shape === 'circle') {
-    return (
-      <Animated.View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-          transform,
-        }}
-      />
-    );
-  }
-
-  if (shape === 'square') {
-    return (
-      <Animated.View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: 12,
-          backgroundColor: color,
-          transform,
-        }}
-      />
-    );
-  }
-
-  if (shape === 'triangle') {
-    const half = size / 2;
-    return (
-      <Animated.View style={{ transform, alignItems: 'center' }}>
-        <View
-          style={{
-            width: 0,
-            height: 0,
-            borderLeftWidth: half,
-            borderRightWidth: half,
-            borderBottomWidth: size,
-            borderLeftColor: 'transparent',
-            borderRightColor: 'transparent',
-            borderBottomColor: color,
-          }}
-        />
-      </Animated.View>
-    );
-  }
-
-  // star
+export default function BreathingShape({ scale, exercise, size }: Props) {
   return (
-    <Animated.Text
-      style={{
-        fontSize: size,
-        color,
-        lineHeight: size,
-        transform,
-      }}
-    >
-      ★
-    </Animated.Text>
+    <Animated.View style={{ width: size, height: size, transform: [{ scale }] }}>
+      <Svg width={size} height={size} viewBox="0 0 200 200" fill={exercise.color} stroke={exercise.color} strokeWidth={0}>
+        {SHAPES[exercise.shape]}
+      </Svg>
+    </Animated.View>
   );
 }

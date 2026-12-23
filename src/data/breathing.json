@@ -5,7 +5,8 @@
       "name": "Box Breathing",
       "emotion": "Stressed or overwhelmed",
       "emoji": "😰",
-      "color": "#5B8DB8",
+      "color": "#9CC9EC",
+      "band": "#2B5677",
       "shape": "square",
       "description": "A structured rhythm to anchor a racing mind.",
       "phases": [
@@ -21,7 +22,8 @@
       "name": "4-7-8 Breathing",
       "emotion": "Anxious or restless",
       "emoji": "😟",
-      "color": "#7B68B5",
+      "color": "#B9A8EE",
+      "band": "#4F3F8C",
       "shape": "circle",
       "description": "A deep exhale technique to calm anxiety and prepare for sleep.",
       "phases": [
@@ -36,7 +38,8 @@
       "name": "Coherent Breathing",
       "emotion": "Sad or emotionally low",
       "emoji": "😔",
-      "color": "#6BAE8E",
+      "color": "#93D4B4",
+      "band": "#2C6049",
       "shape": "circle",
       "description": "Slow, even breathing to gently lift a low mood.",
       "phases": [
@@ -50,7 +53,8 @@
       "name": "Physiological Sigh",
       "emotion": "Panicked or need help now",
       "emoji": "😱",
-      "color": "#E07B5A",
+      "color": "#FFB597",
+      "band": "#9A4327",
       "shape": "triangle",
       "description": "The fastest-acting technique for acute stress. One or two cycles is enough.",
       "phases": [
@@ -65,7 +69,8 @@
       "name": "Energizing Breath",
       "emotion": "Tired or foggy",
       "emoji": "😴",
-      "color": "#E8C14E",
+      "color": "#F7D465",
+      "band": "#86305A",
       "shape": "star",
       "description": "Short, sharp cycles to shake off fatigue and restore focus.",
       "phases": [
