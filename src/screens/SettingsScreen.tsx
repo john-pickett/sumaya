@@ -53,7 +53,7 @@ function OptionList<T extends string>({
                 onPress={() => onPreview(option.id as T)}
                 hitSlop={8}
               >
-                <Text style={[styles.playIcon, isSelected && styles.playIconSelected]}>▶</Text>
+                <Text style={[styles.playIcon, isSelected && styles.playIconSelected]}>{'\u25B6\uFE0E'}</Text>
               </Pressable>
             </Pressable>
             {!isLast && <View style={styles.divider} />}

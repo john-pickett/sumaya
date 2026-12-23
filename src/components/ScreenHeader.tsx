@@ -13,7 +13,8 @@ export default function ScreenHeader({ title, subtitle, onBack }: Props) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: top + 14 }]}>
-      <Sky ground={colors.lavender} hillHeight={56} />
+      {/* The key redraws the sky, which keeps its old size when a header changes height. */}
+      <Sky key={title} ground={colors.lavender} hillHeight={56} />
       <Sparkle size={16} style={{ right: 20, top: top + 10 }} />
       <Sparkle size={9} style={{ right: 38, top: top + 36 }} />
       {onBack && <BackButton onPress={onBack} />}
